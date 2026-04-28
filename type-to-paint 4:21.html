@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TYPE TO PAINT — Suyeon Song</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Noto+Serif+KR:wght@300;500;700&family=JetBrains+Mono:wght@300;400;500&family=Archivo+Black&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@300;400;500;700&family=VT323&family=Press+Start+2P&family=Major+Mono+Display&family=Xanh+Mono:ital@0;1&family=Syne+Mono&family=Redaction:ital,wght@0,400;1,400&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0a0a0a;color:#e0ddd5;font-family:'Space Mono',monospace;overflow:hidden;height:100vh}
+  #hdr{display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#111;border-bottom:1px solid #222;position:fixed;top:0;left:0;right:0;z-index:100;height:48px}
+  #hdr h1{font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#c8c4b8}
+  #hdr h1 span{color:#6a6560;font-weight:400;font-size:10px;margin-left:6px}
+  .hc{display:flex;align-items:center;gap:8px}
+  .b{background:none;border:1px solid #333;color:#999;font-family:'Space Mono',monospace;font-size:10px;padding:4px 12px;cursor:pointer;transition:all .2s;letter-spacing:1px}
+  .b:hover{border-color:#666;color:#e0ddd5}
+  .b.primary{border-color:#c8c4b8;color:#c8c4b8}
+  .b:disabled{opacity:.3;cursor:default}
+  #cw{display:flex;justify-content:center;align-items:center;padding-top:48px;height:calc(100vh - 64px);position:relative;overflow:hidden}
+  #cw canvas{display:block}
+  #side-pick{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);display:none;z-index:200;align-items:center;justify-content:center;gap:24px}
+  #side-pick.show{display:flex}
+  .sp-btn{width:200px;height:240px;border:2px solid #333;background:#151515;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:all .2s}
+  .sp-btn:hover{border-color:#c8c4b8;background:#1a1a1a}
+  .sp-btn .ico{font-size:42px;color:#555}.sp-btn .lbl{font-size:11px;color:#888}.sp-btn .sub{font-size:9px;color:#555}
+  #bbar{position:fixed;bottom:0;left:0;right:0;height:64px;background:#111;border-top:1px solid #222;display:flex;align-items:center;padding:0 12px;gap:4px;z-index:100;overflow-x:auto}
+  .st{height:48px;border:1px solid #2a2a2a;background:#181818;cursor:pointer;flex-shrink:0;position:relative;transition:all .2s;display:flex;align-items:center;justify-content:center}
+  .st.cover{width:33px}.st.spread{width:58px}
+  .st:hover{border-color:#555}.st.active{border-color:#c8c4b8;box-shadow:0 0 0 1px #c8c4b8}
+  .st.has-img{background-size:cover;background-position:center}
+  .st .s-lb{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:6px;color:#555}
+  .st .s-tp{position:absolute;top:1px;left:0;right:0;text-align:center;font-size:5px;color:#3a3a3a;text-transform:uppercase}
+  .s-dv{width:1px;height:28px;background:#2a2a2a;flex-shrink:0;margin:0 1px}
+  .sl-panel{position:fixed;top:50%;transform:translateY(-50%);z-index:110;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  #sl-left{left:10px}
+  #sl-right{right:10px}
+  .sl-wrap{width:40px;height:180px;display:flex;align-items:center;justify-content:center;pointer-events:auto;position:relative}
+  .sl-wrap input[type=range]{-webkit-appearance:none;appearance:none;width:160px;height:6px;background:#333;outline:none;cursor:pointer;border-radius:3px;transform:rotate(-90deg);pointer-events:auto;touch-action:none}
+  .sl-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#c8c4b8;cursor:pointer;border:3px solid #0a0a0a}
+  .sl-wrap input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#c8c4b8;cursor:pointer;border:3px solid #0a0a0a}
+  .sl-lbl{font-size:7px;letter-spacing:1.5px;text-transform:uppercase;color:#555;pointer-events:none}
+  .sl-val{font-size:11px;color:#c8c4b8;font-weight:700;pointer-events:none}
+  .sl-style{font-size:6px;color:#444;letter-spacing:1px;pointer-events:none}
+  #ip{position:fixed;left:14px;bottom:76px;z-index:90}
+  .ir{font-size:7px;color:#444;margin-bottom:2px;letter-spacing:1px}.ir span{color:#666}
+  #ex-m{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);display:none;z-index:200;align-items:center;justify-content:center}
+  #ex-m.show{display:flex}
+  .mb{background:#151515;border:1px solid #333;padding:28px;max-width:360px;width:90%}
+  .mb h2{font-size:12px;letter-spacing:2px;margin-bottom:16px;color:#c8c4b8}
+  .mb p{font-size:10px;color:#666;line-height:1.6;margin-bottom:12px}
+  .hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:.5}
+  .hint p{font-size:11px;color:#555;letter-spacing:1px;line-height:1.8}
+  #fIn{display:none}
+</style>
+</head>
+<body>
+<div id="hdr">
+  <h1>TYPE TO PAINT</h1>
+  <div class="hc">
+    <button class="b primary" id="imgBtn" onclick="clickLoad()">📂 IMAGE</button>
+    <button class="b" onclick="saveSnapshot()" id="snapBtn" style="border-color:#6a8a5a;color:#8ab87a">💾 SAVE HTML</button>
+    <button class="b" onclick="savePDF('reading')" id="pdfBtn" style="border-color:#a06a5a;color:#c8947a">📄 PDF</button>
+    <button class="b" onclick="savePDF('impo')" id="pdfImpoBtn" style="border-color:#8a6aa0;color:#b894c8">📄 PDF IMPO</button>
+    <button class="b" onclick="downloadVellum()" id="vellumBtn" style="border-color:#5a8a8a;color:#7ac8c8">📄 VELLUM</button>
+    <button class="b" onclick="showHelp()">?</button>
+    <button class="b" onclick="showHelp()">?</button>
+  </div>
+</div>
+<input type="file" id="fIn" accept="image/*" onchange="onFileSelected(event)">
+<div id="cw"></div>
+<div id="side-pick">
+  <div class="sp-btn" onclick="pickSide('left')"><div class="ico">◧</div><div class="lbl">Left: Painting</div><div class="sub">L:PAINTING / R:TYPO</div></div>
+  <div class="sp-btn" onclick="pickSide('right')"><div class="ico">◨</div><div class="lbl">Right: Painting</div><div class="sub">L:TYPO / R:PAINTING</div></div>
+</div>
+<div class="sl-panel" id="sl-left">
+  <div class="sl-lbl">PAINTING</div>
+  <div class="sl-val" id="pv-val">0</div>
+  <div class="sl-wrap"><input type="range" id="pv-sl" min="0" max="100" value="0"></div>
+  <div class="sl-style" id="pv-style">PIXEL</div>
+</div>
+<div class="sl-panel" id="sl-right">
+  <div class="sl-lbl">TYPOGRAPHY</div>
+  <div class="sl-val" id="tv-val">50</div>
+  <div class="sl-wrap"><input type="range" id="tv-sl" min="0" max="100" value="50"></div>
+</div>
+<div id="ip">
+  <div class="ir">SLOT <span id="is">1/9</span> · <span id="it">FRONT COVER</span></div>
+  <div class="ir">PAGE <span id="ipg">1</span> · <span id="il">—</span></div>
+  <div class="ir" id="captionRow" style="display:none">
+    <input type="text" id="captionInput" placeholder="Artist, Title (e.g. Vermeer, Girl with a Pearl Earring)" 
+      style="background:#1a1a1a;border:1px solid #333;color:#c8c4b8;font-family:'Space Mono',monospace;font-size:9px;padding:3px 6px;width:100%;outline:none"
+      onchange="onCaptionChange(this.value)">
+  </div>
+</div>
+<div id="bbar"></div>
+<div id="ex-m"><div class="mb"><h2>EXPORTING...</h2><p id="exm">...</p><div style="margin-top:12px"><button class="b" onclick="closeEx()">CLOSE</button></div></div></div>
+
+<script>
+const PW=756,PH=1075,SW=PW*2,SH=PH,NS=10;
+const SMETA=[
+  {t:'vellum',l:'VELLUM',p:'—'},
+  {t:'cover',l:'FRONT_COVER',p:'1'},{t:'spread',l:'SPREAD_1',p:'2-3'},
+  {t:'spread',l:'SPREAD_2',p:'4-5'},{t:'spread',l:'SPREAD_3',p:'6-7'},
+  {t:'spread',l:'SPREAD_4',p:'8-9'},{t:'spread',l:'SPREAD_5',p:'10-11'},
+  {t:'spread',l:'SPREAD_6',p:'12-13'},{t:'spread',l:'SPREAD_7',p:'14-15'},
+  {t:'cover',l:'BACK_COVER',p:'16'},
+];
+
+const PSTYLES=[
+  {name:'—',cs:10,mix:['rect'],text:false,sizeByBr:false},
+  {name:'PIXEL',cs:10,mix:['rect','dot-in-rect'],text:false,sizeByBr:false},
+  {name:'MOSAIC',cs:12,mix:['rect','rect','diamond'],text:false,sizeByBr:true},
+  {name:'DOT MATRIX',cs:9,mix:['circle','circle','dot-ring'],text:false,sizeByBr:true},
+  {name:'KEYCAP',cs:14,mix:['keycap'],text:true,sizeByBr:false},
+  {name:'MICRO MIX',cs:8,mix:['rect','circle','cross','hline'],text:false,sizeByBr:true},
+  {name:'SYMBOL',cs:10,mix:['cross','diamond','circle','rect'],text:false,sizeByBr:true},
+  {name:'DOT+TEXT',cs:10,mix:['circle','rect'],text:true,sizeByBr:true},
+  {name:'BLOCK ART',cs:16,mix:['rect','rect','hline','vline'],text:true,sizeByBr:false},
+  {name:'PIXEL',cs:10,mix:['rect','dot-in-rect'],text:false,sizeByBr:false},
+];
+
+let slots=[],cur=0,sf=1,pgS,pgC,grnS,grnC,nO=0,canEl,pendingDataURL=null;
+const ACHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function isC(i){return SMETA[i].t==='cover'||SMETA[i].t==='vellum'}
+function isV(i){return SMETA[i].t==='vellum'}
+function curC(){return isC(cur)}
+function curV(){return isV(cur)}
+function curWid(){return curC()?PW:SW}
+
+function initSlots(){
+  for(let i=0;i<NS;i++){
+    slots.push({
+      image:null,imageSide:null,imageDataURL:null,
+      paintV:0,typoV:50,
+      typoCache:null,paintCache:null,
+      _pcPV:-1,_tcTV:-1,
+      blobSeed:Math.floor(Math.random()*100000),
+      history:[],
+      caption:'', // "Artist, Title"
+      customWords:[] // extracted from caption for typo page
+    });
+  }
+}
+
+function onCaptionChange(val){
+  let s=slots[cur];
+  s.caption=val;
+  // Extract words from caption for typo page
+  let words=val.replace(/[,\.;:'"!?\(\)]/g,' ').split(/\s+/).filter(w=>w.length>2).map(w=>w.toUpperCase());
+  s.customWords=words;
+  // Invalidate typo cache so it rebuilds with new words
+  s.typoCache=null;s._tcTV=-1;
+  requestRedraw();
+}
+function recSF(){
+  let mw=windowWidth-200,mh=windowHeight-130;
+  sf=Math.min(mw/curWid(),mh/PH,0.95);
+  if(sf<0.05)sf=0.05;
+}
+
+// ─── PERSISTENT STORAGE ───
+async function autoSaveSettings(){
+  try{
+    let data={};
+    for(let i=0;i<NS;i++){
+      let s=slots[i];
+      data['s'+i]={paintV:s.paintV,typoV:s.typoV,imageSide:s.imageSide,blobSeed:s.blobSeed,hasImage:!!s.image,caption:s.caption||''};
+    }
+    data.cur=cur;
+    await window.storage.set('ttp-settings',JSON.stringify(data));
+  }catch(e){console.log('autoSave settings err:',e)}
+}
+
+async function autoSaveImage(slotIdx){
+  try{
+    let s=slots[slotIdx];
+    if(!s.imageDataURL) return;
+    // Compress: resize to max 600px and convert to JPEG
+    let compressed=await compressDataURL(s.imageDataURL,600,0.6);
+    await window.storage.set('ttp-img-'+slotIdx,compressed);
+  }catch(e){console.log('autoSave img:',e.message||e)}
+}
+
+function compressDataURL(dataURL,maxDim,quality){
+  return new Promise((resolve)=>{
+    let img=new Image();
+    img.onload=function(){
+      let w=img.width,h=img.height;
+      let scale=Math.min(1,maxDim/Math.max(w,h));
+      let nw=Math.floor(w*scale),nh=Math.floor(h*scale);
+      let c=document.createElement('canvas');
+      c.width=nw;c.height=nh;
+      let ctx=c.getContext('2d');
+      ctx.drawImage(img,0,0,nw,nh);
+      resolve(c.toDataURL('image/jpeg',quality));
+    };
+    img.onerror=()=>resolve(null);
+    img.src=dataURL;
+  });
+}
+
+async function saveSnapshot(){
+  let btn=document.getElementById('snapBtn');
+  btn.textContent='💾 Exporting...';
+  try{
+    // Collect all slot data including image DataURLs
+    let stateData={};
+    for(let i=0;i<NS;i++){
+      let s=slots[i];
+      stateData['s'+i]={
+        paintV:s.paintV,
+        typoV:s.typoV,
+        imageSide:s.imageSide,
+        blobSeed:s.blobSeed,
+        imageDataURL:s.imageDataURL||null
+      };
+    }
+    stateData.cur=cur;
+    
+    // Fetch the current HTML document
+    let htmlResp=await fetch(window.location.href);
+    let html=await htmlResp.text();
+    
+    // Inject state as a script tag right before </head>
+    let injectedScript=`<script id="ttp-embedded-state">window._TTP_EMBEDDED_STATE=${JSON.stringify(stateData).replace(/</g,'\\u003c')};<\/script>`;
+    html=html.replace('</head>',injectedScript+'\n</head>');
+    
+    // Trigger download
+    let blob=new Blob([html],{type:'text/html'});
+    let url=URL.createObjectURL(blob);
+    let a=document.createElement('a');
+    a.href=url;
+    let ts=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+    a.download=`type-to-paint_${ts}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    btn.textContent='✅ Downloaded';
+    setTimeout(()=>{btn.textContent='💾 SAVE HTML'},1800);
+  }catch(e){
+    console.log('Save HTML error:',e);
+    btn.textContent='❌ Failed';
+    setTimeout(()=>{btn.textContent='💾 SAVE HTML'},1800);
+  }
+}
+
+// ─── SAVE PDF — full zine as multi-page PDF ───
+// mode: 'reading' = sequential reading order, 'impo' = saddle stitch imposition
+async function savePDF(mode){
+  mode=mode||'reading';
+  let btnMap={reading:'pdfBtn',impo:'pdfImpoBtn',print:'pdfPrintBtn',main:'pdfMainBtn',mini:'pdfMiniBtn'};
+  let labelMap={reading:'📄 PDF',impo:'📄 PDF IMPO',print:'🖨 11×17',main:'📄 MAIN',mini:'📄 MINI'};
+  let btn=document.getElementById(btnMap[mode]||'pdfBtn');
+  let origLabel=labelMap[mode]||'📄 PDF';
+  btn.textContent='📄 Generating...';
+  
+  try{
+    if(!window.jspdf){
+      btn.textContent='❌ PDF lib not loaded';
+      setTimeout(()=>{btn.textContent=origLabel},1800);
+      return;
+    }
+    const {jsPDF}=window.jspdf;
+    
+    // B6 dimensions in mm
+    let pageW=128, pageH=182, spreadW=256;
+    
+    let origCur=cur;
+    
+    // Render a slot to canvas dataURL — forces a redraw first
+    function renderSlotToDataURL(slotIdx){
+      return new Promise(resolve=>{
+        swSlot(slotIdx);
+        // Force redraw since we use noLoop
+        redraw();
+        setTimeout(()=>{
+          redraw(); // extra redraw to ensure buffer is filled
+          setTimeout(()=>{
+            let buf=isC(slotIdx)?pgC:pgS;
+            let dataURL=buf.elt.toDataURL('image/jpeg',0.92);
+            resolve(dataURL);
+          },150);
+        },150);
+      });
+    }
+    
+    // Extract a single page from slot (cover = full page, spread = left or right half)
+    function extractPageHalf(slotIdx,half){
+      return new Promise(resolve=>{
+        swSlot(slotIdx);
+        redraw();
+        setTimeout(()=>{
+          redraw();
+          setTimeout(()=>{
+            let buf=isC(slotIdx)?pgC:pgS;
+            let srcW=buf.width;
+            let srcH=buf.height;
+            let c=document.createElement('canvas');
+            
+            if(isC(slotIdx)){
+              // Cover — full page, no split needed
+              c.width=srcW;c.height=srcH;
+              let ctx=c.getContext('2d');
+              ctx.drawImage(buf.elt,0,0);
+            } else {
+              // Spread — extract left or right half
+              // Source is SW×SH, each half is PW×SH
+              c.width=PW;c.height=SH;
+              let ctx=c.getContext('2d');
+              let sx=half==='left'?0:PW;
+              ctx.drawImage(buf.elt, sx,0,PW,SH, 0,0,PW,SH);
+            }
+            resolve(c.toDataURL('image/jpeg',0.92));
+          },150);
+        },150);
+      });
+    }
+    
+    if(mode==='reading'){
+      // Reading order: p.1 solo front cover, 7 spreads as wide pages, p.16 solo back cover
+      let pdf=null;
+      let totalPages=1+7+1; // 9 pages total
+      let pageNum=0;
+      
+      // p.1 Front cover (solo B6)
+      pageNum++;
+      btn.textContent=`📄 ${pageNum}/${totalPages}...`;
+      let coverData=await renderSlotToDataURL(1);
+      pdf=new jsPDF({unit:'mm',format:[pageW,pageH],orientation:'portrait'});
+      pdf.addImage(coverData,'JPEG',0,0,pageW,pageH,undefined,'FAST');
+      
+      // Spreads (wide, 2-page layout as single sheet)
+      for(let s=2;s<NS-1;s++){
+        pageNum++;
+        btn.textContent=`📄 ${pageNum}/${totalPages}...`;
+        let spreadData=await renderSlotToDataURL(s);
+        pdf.addPage([spreadW,pageH],'landscape');
+        pdf.addImage(spreadData,'JPEG',0,0,spreadW,pageH,undefined,'FAST');
+      }
+      
+      // p.16 Back cover (solo B6)
+      pageNum++;
+      btn.textContent=`📄 ${pageNum}/${totalPages}...`;
+      let backData=await renderSlotToDataURL(NS-1);
+      pdf.addPage([pageW,pageH],'portrait');
+      pdf.addImage(backData,'JPEG',0,0,pageW,pageH,undefined,'FAST');
+      
+      swSlot(origCur);
+      requestRedraw();
+      let ts=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+      pdf.save(`type-to-paint_reading_${ts}.pdf`);
+    }
+    
+    else if(mode==='impo'){
+      // Saddle stitch imposition — 4 sheets, each printed double-sided
+      // Each sheet page shows 2 B6 pages side by side (landscape orientation)
+      
+      async function getPageData(pageNum){
+        if(pageNum===1) return await extractPageHalf(1);
+        if(pageNum===16) return await extractPageHalf(NS-1);
+        let spreadSlot=2+Math.floor((pageNum-2)/2);
+        let half=(pageNum-2)%2===0?'left':'right';
+        return await extractPageHalf(spreadSlot,half);
+      }
+      
+      let sheets=[
+        {front:[16,1],back:[2,15]},
+        {front:[14,3],back:[4,13]},
+        {front:[12,5],back:[6,11]},
+        {front:[10,7],back:[8,9]},
+      ];
+      
+      // Create landscape PDF: 256mm wide × 182mm tall
+      let pdf=new jsPDF({unit:'mm',format:[spreadW,pageH],orientation:'landscape'});
+      let totalSteps=sheets.length*2;
+      let step=0;
+      
+      for(let si=0;si<sheets.length;si++){
+        let s=sheets[si];
+        // FRONT side
+        step++;btn.textContent=`📄 ${step}/${totalSteps}...`;
+        let fLeft=await getPageData(s.front[0]);
+        let fRight=await getPageData(s.front[1]);
+        if(si>0) pdf.addPage([spreadW,pageH],'landscape');
+        pdf.addImage(fLeft,'JPEG',0,0,pageW,pageH,undefined,'FAST');
+        pdf.addImage(fRight,'JPEG',pageW,0,pageW,pageH,undefined,'FAST');
+        
+        // BACK side
+        step++;btn.textContent=`📄 ${step}/${totalSteps}...`;
+        let bLeft=await getPageData(s.back[0]);
+        let bRight=await getPageData(s.back[1]);
+        pdf.addPage([spreadW,pageH],'landscape');
+        pdf.addImage(bLeft,'JPEG',0,0,pageW,pageH,undefined,'FAST');
+        pdf.addImage(bRight,'JPEG',pageW,0,pageW,pageH,undefined,'FAST');
+      }
+      
+      swSlot(origCur);
+      requestRedraw();
+      let ts=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+      pdf.save(`type-to-paint_impo_${ts}.pdf`);
+    }
+    
+    else if(mode==='print'){
+      // 11×17 (Tabloid) print-ready with crop marks
+      // 11×17 inch = 279.4 × 431.8 mm
+      let tabW=431.8, tabH=279.4; // landscape tabloid
+      // B6 spread = 256 × 182 mm — centered on tabloid
+      let bleed=3; // 3mm bleed
+      let contentW=pageW*2+bleed*2; // spread + bleed both sides
+      let contentH=pageH+bleed*2;
+      let offX=(tabW-contentW)/2;
+      let offY=(tabH-contentH)/2;
+      let cropLen=8; // crop mark line length mm
+      let cropOff=3; // offset from content edge
+      
+      async function getPageData(pageNum){
+        if(pageNum===1) return await extractPageHalf(1);
+        if(pageNum===16) return await extractPageHalf(NS-1);
+        let spreadSlot=2+Math.floor((pageNum-2)/2);
+        let half=(pageNum-2)%2===0?'left':'right';
+        return await extractPageHalf(spreadSlot,half);
+      }
+      
+      let sheets=[
+        {front:[16,1],back:[2,15]},
+        {front:[14,3],back:[4,13]},
+        {front:[12,5],back:[6,11]},
+        {front:[10,7],back:[8,9]},
+      ];
+      
+      let pdf=new jsPDF({unit:'mm',format:[tabW,tabH],orientation:'landscape'});
+      let totalSteps=sheets.length*2;
+      let step=0;
+      
+      function drawCropMarks(pdf,ox,oy,cw,ch){
+        pdf.setDrawColor(0);
+        pdf.setLineWidth(0.25);
+        // Top-left corner
+        pdf.line(ox-cropOff-cropLen,oy, ox-cropOff,oy);
+        pdf.line(ox,oy-cropOff-cropLen, ox,oy-cropOff);
+        // Top-right corner
+        pdf.line(ox+cw+cropOff,oy, ox+cw+cropOff+cropLen,oy);
+        pdf.line(ox+cw,oy-cropOff-cropLen, ox+cw,oy-cropOff);
+        // Bottom-left corner
+        pdf.line(ox-cropOff-cropLen,oy+ch, ox-cropOff,oy+ch);
+        pdf.line(ox,oy+ch+cropOff, ox,oy+ch+cropOff+cropLen);
+        // Bottom-right corner
+        pdf.line(ox+cw+cropOff,oy+ch, ox+cw+cropOff+cropLen,oy+ch);
+        pdf.line(ox+cw,oy+ch+cropOff, ox+cw,oy+ch+cropOff+cropLen);
+        // Center fold mark (top and bottom)
+        let cx=ox+cw/2;
+        pdf.line(cx,oy-cropOff-cropLen, cx,oy-cropOff);
+        pdf.line(cx,oy+ch+cropOff, cx,oy+ch+cropOff+cropLen);
+      }
+      
+      function drawSheetInfo(pdf,sheetNum,side,pages){
+        pdf.setFont('helvetica','normal');
+        pdf.setFontSize(6);
+        pdf.setTextColor(120);
+        pdf.text(`TYPE TO PAINT — Sheet ${sheetNum} ${side} — p${pages[0]} | p${pages[1]}`,offX,offY-cropOff-cropLen-3);
+        pdf.text('11×17 Tabloid — B6 Saddle Stitch — Suyeon Song 2026',offX+contentW,offY-cropOff-cropLen-3,{align:'right'});
+      }
+      
+      for(let si=0;si<sheets.length;si++){
+        let s=sheets[si];
+        
+        // FRONT side
+        step++;btn.textContent=`🖨 ${step}/${totalSteps}...`;
+        let fLeft=await getPageData(s.front[0]);
+        let fRight=await getPageData(s.front[1]);
+        if(si>0) pdf.addPage([tabW,tabH],'landscape');
+        // White background
+        pdf.setFillColor(255);pdf.rect(0,0,tabW,tabH,'F');
+        // Images centered with bleed offset
+        pdf.addImage(fLeft,'JPEG',offX,offY,pageW+bleed,pageH+bleed*2,undefined,'FAST');
+        pdf.addImage(fRight,'JPEG',offX+pageW+bleed,offY,pageW+bleed,pageH+bleed*2,undefined,'FAST');
+        drawCropMarks(pdf,offX,offY,contentW,contentH);
+        drawSheetInfo(pdf,si+1,'FRONT',s.front);
+        
+        // BACK side
+        step++;btn.textContent=`🖨 ${step}/${totalSteps}...`;
+        let bLeft=await getPageData(s.back[0]);
+        let bRight=await getPageData(s.back[1]);
+        pdf.addPage([tabW,tabH],'landscape');
+        pdf.setFillColor(255);pdf.rect(0,0,tabW,tabH,'F');
+        pdf.addImage(bLeft,'JPEG',offX,offY,pageW+bleed,pageH+bleed*2,undefined,'FAST');
+        pdf.addImage(bRight,'JPEG',offX+pageW+bleed,offY,pageW+bleed,pageH+bleed*2,undefined,'FAST');
+        drawCropMarks(pdf,offX,offY,contentW,contentH);
+        drawSheetInfo(pdf,si+1,'BACK',s.back);
+      }
+      
+      swSlot(origCur);
+      requestRedraw();
+      let ts=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+      pdf.save(`type-to-paint_11x17_${ts}.pdf`);
+    }
+    
+    else if(mode==='main'){
+      // MAIN ZINE — outer pages only (B6): p1, p2-3, p4-5, p13-14, p15-16 area
+      // Structure: p.1 cover + spread1(p2-3) + spread2(p4-5) + spread6(p12-13) + spread7(p14-15) + p.16 back
+      // = 8 pages: cover + 2 spreads from start + 2 spreads from end + back cover (skipping spreads 3,4,5)
+      // Saddle stitch 8pp (2 sheets):
+      // Sheet 1 front: p8|p1, back: p2|p7
+      // Sheet 2 front: p6|p3, back: p4|p5
+      
+      // Map main zine page numbers to actual slot content:
+      // main p1 = slot 1 (front cover)
+      // main p2 = slot 2 left (spread 1 left)
+      // main p3 = slot 2 right (spread 1 right)
+      // main p4 = slot 3 left (spread 2 left)
+      // main p5 = slot 3 right (spread 2 right)
+      // main p6 = slot 7 left (spread 6 left)
+      // main p7 = slot 7 right (spread 6 right)
+      // main p8 = slot 8 left (spread 7 left) — OR back cover
+      // Actually simpler: just use the slots directly
+      
+      // Main zine slots: 1(cover), 2, 3, 7, 8, NS-1(back cover)
+      // That's 2 + 4 spreads * 2 pages = 10 pages, need even number for saddle stitch
+      // Better: cover + 3 spreads + back cover = 8 pages
+      // Slots: 1(cover), 2(spread1), 3(spread2), 8(spread7), NS-1(back cover)
+      // = 1 + 2 + 2 + 2 + 1 = 8 pages ✓
+      
+      let mainPages=[]; // {slotIdx, half}
+      mainPages.push({slotIdx:1,half:null});     // p1 cover
+      mainPages.push({slotIdx:2,half:'left'});    // p2
+      mainPages.push({slotIdx:2,half:'right'});   // p3
+      mainPages.push({slotIdx:3,half:'left'});    // p4
+      mainPages.push({slotIdx:3,half:'right'});   // p5
+      mainPages.push({slotIdx:8,half:'left'});    // p6
+      mainPages.push({slotIdx:8,half:'right'});   // p7
+      mainPages.push({slotIdx:NS-1,half:null});   // p8 back cover
+      
+      // Reading order PDF — each page as B6 single
+      let pdf=new jsPDF({unit:'mm',format:[pageW,pageH],orientation:'portrait'});
+      
+      for(let i=0;i<mainPages.length;i++){
+        btn.textContent=`📄 ${i+1}/${mainPages.length}...`;
+        let p=mainPages[i];
+        let dataURL=await extractPageHalf(p.slotIdx,p.half);
+        if(i>0) pdf.addPage([pageW,pageH],'portrait');
+        pdf.addImage(dataURL,'JPEG',0,0,pageW,pageH,undefined,'FAST');
+      }
+      
+      swSlot(origCur);
+      requestRedraw();
+      let ts=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+      pdf.save(`type-to-paint_MAIN_B6_${ts}.pdf`);
+    }
+    
+    else if(mode==='mini'){
+      // MINI ZINE — inner pages (A6: 105×148mm)
+      // Spreads 3,4,5,6 (slots 4,5,6,7) = 8 pages
+      // mini p1 = slot 4 left, p2 = slot 4 right
+      // mini p3 = slot 5 left, p4 = slot 5 right
+      // mini p5 = slot 6 left, p6 = slot 6 right
+      // mini p7 = slot 7 left, p8 = slot 7 right
+      
+      let miniPageW=91, miniPageH=128; // B7 — exactly half of B6
+      let miniSlots=[4,5,6,7]; // spreads 3,4,5,6
+      
+      let miniPages=[];
+      for(let s of miniSlots){
+        miniPages.push({slotIdx:s,half:'left'});
+        miniPages.push({slotIdx:s,half:'right'});
+      }
+      
+      let pdf=new jsPDF({unit:'mm',format:[miniPageW,miniPageH],orientation:'portrait'});
+      
+      for(let i=0;i<miniPages.length;i++){
+        btn.textContent=`📄 ${i+1}/${miniPages.length}...`;
+        let p=miniPages[i];
+        let dataURL=await extractPageHalf(p.slotIdx,p.half);
+        if(i>0) pdf.addPage([miniPageW,miniPageH],'portrait');
+        pdf.addImage(dataURL,'JPEG',0,0,miniPageW,miniPageH,undefined,'FAST');
+      }
+      
+      swSlot(origCur);
+      requestRedraw();
+      let ts=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+      pdf.save(`type-to-paint_MINI_B7_${ts}.pdf`);
+    }
+    
+    btn.textContent='✅ Saved';
+    setTimeout(()=>{btn.textContent=origLabel},1800);
+  }catch(e){
+    console.log('Save PDF error:',e);
+    btn.textContent='❌ Failed';
+    setTimeout(()=>{btn.textContent=origLabel},1800);
+  }
+}
+
+// ─── DOWNLOAD VELLUM — transparent PNG for UV print ───
+function downloadVellum(){
+  let btn=document.getElementById('vellumBtn');
+  btn.textContent='📄 Rendering...';
+  
+  try{
+    // Create a clean buffer for vellum — transparent background (for UV print)
+    let vBuf=createGraphics(PW,PH);
+    vBuf.pixelDensity(1);
+    vBuf.clear(); // fully transparent
+    
+    // Render only the vellum typography (no background image)
+    renderVellum(vBuf,slots[0]);
+    
+    // Save as PNG (preserves transparency)
+    let ts=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+    saveCanvas(vBuf,`type-to-paint_VELLUM_UV_${ts}`,'png');
+    
+    vBuf.remove();
+    
+    btn.textContent='✅ Saved';
+    setTimeout(()=>{btn.textContent='📄 VELLUM'},1800);
+  }catch(e){
+    console.log('Vellum download error:',e);
+    btn.textContent='❌ Failed';
+    setTimeout(()=>{btn.textContent='📄 VELLUM'},1800);
+  }
+}
+
+async function restoreFromStorage(){
+  // First check if HTML has embedded state (from saved HTML file)
+  if(window._TTP_EMBEDDED_STATE){
+    try{
+      let data=window._TTP_EMBEDDED_STATE;
+      if(data.cur!==undefined) cur=data.cur;
+      for(let i=0;i<NS;i++){
+        let saved=data['s'+i];
+        if(!saved) continue;
+        let s=slots[i];
+        s.paintV=saved.paintV||0;
+        s.typoV=saved.typoV!==undefined?saved.typoV:50;
+        s.imageSide=saved.imageSide||null;
+        if(saved.blobSeed) s.blobSeed=saved.blobSeed;
+        if(saved.imageDataURL){
+          loadImage(saved.imageDataURL,function(pi){
+            s.image=pi;s.imageDataURL=saved.imageDataURL;
+            s.paintCache=null;s.typoCache=null;s._pcPV=-1;s._tcTV=-1;
+            s._teaserBuf=null;s._spreadKey=null;
+            let th=document.getElementById('sl-'+i);
+            if(th){th.style.backgroundImage=`url(${saved.imageDataURL})`;th.classList.add('has-img')}
+          },function(){});
+        }
+      }
+      document.getElementById('pv-sl').value=slots[cur].paintV;
+      document.getElementById('pv-val').textContent=slots[cur].paintV;
+      document.getElementById('tv-sl').value=slots[cur].typoV;
+      document.getElementById('tv-val').textContent=slots[cur].typoV;
+      document.querySelectorAll('.st').forEach((el,i)=>el.classList.toggle('active',i===cur));
+      recSF();resizeCanvas(Math.floor(curWid()*sf),Math.floor(PH*sf));
+      return;
+    }catch(e){console.log('embedded restore err:',e)}
+  }
+  
+  // Fall back to window.storage
+  try{
+    let r=await window.storage.get('ttp-settings');
+    if(!r) return;
+    let data=JSON.parse(r.value);
+    if(data.cur!==undefined) cur=data.cur;
+    
+    for(let i=0;i<NS;i++){
+      let saved=data['s'+i];
+      if(!saved) continue;
+      let s=slots[i];
+      s.paintV=saved.paintV||0;
+      s.typoV=saved.typoV!==undefined?saved.typoV:50;
+      s.imageSide=saved.imageSide||null;
+      if(saved.blobSeed) s.blobSeed=saved.blobSeed;
+      
+      // Try to restore image
+      if(saved.hasImage){
+        try{
+          let imgR=await window.storage.get('ttp-img-'+i);
+          if(imgR&&imgR.value){
+            let dataURL=imgR.value;
+            // Load image asynchronously
+            loadImage(dataURL,function(pi){
+              s.image=pi;s.imageDataURL=dataURL;
+              s.paintCache=null;s.typoCache=null;s._pcPV=-1;s._tcTV=-1;
+              let th=document.getElementById('sl-'+i);
+              if(th){th.style.backgroundImage=`url(${dataURL})`;th.classList.add('has-img')}
+            },function(){});
+          }
+        }catch(e2){}
+      }
+    }
+    
+    // Update UI
+    document.getElementById('pv-sl').value=slots[cur].paintV;
+    document.getElementById('pv-val').textContent=slots[cur].paintV;
+    document.getElementById('tv-sl').value=slots[cur].typoV;
+    document.getElementById('tv-val').textContent=slots[cur].typoV;
+    document.querySelectorAll('.st').forEach((el,i)=>el.classList.toggle('active',i===cur));
+    recSF();resizeCanvas(Math.floor(curWid()*sf),Math.floor(PH*sf));
+    if(slots[cur].image) (document.getElementById('hint')?document.getElementById('hint').style.display='none':0);
+    
+  }catch(e){console.log('restore err:',e)}
+}
+
+// Debounced auto-save on slider changes
+let _autoSaveTimer=null;
+function scheduleAutoSave(){
+  // Disabled — manual Save button only for better slider performance
+  return;
+}
+
+// ─── UNDO ───
+function pushUndo(slot){
+  // Disabled — no undo history maintained
+  return;
+}
+function doUndo(){
+  let s=slots[cur];
+  if(!s.history.length) return;
+  let prev=s.history.pop();
+  s.paintV=prev.paintV;s.typoV=prev.typoV;
+  // Invalidate caches so they rebuild with restored values
+  s._spreadKey=null;
+  s.typoCache=null;s._tcTV=-1;
+  document.getElementById('pv-sl').value=s.paintV;document.getElementById('pv-val').textContent=s.paintV;
+  document.getElementById('tv-sl').value=s.typoV;document.getElementById('tv-val').textContent=s.typoV;
+  (document.getElementById('undoBtn')&&(document.getElementById('undoBtn').disabled=!s.history.length));
+}
+
+// ─── IMAGE LOADING ───
+function clickLoad(){document.getElementById('fIn').click()}
+function onFileSelected(e){
+  let f=e.target.files[0];if(!f||!f.type.startsWith('image/'))return;
+  let rd=new FileReader();
+  rd.onload=function(ev){let d=ev.target.result;if(curC()){loadImg(d,null)}else{pendingDataURL=d;document.getElementById('side-pick').classList.add('show')}};
+  rd.readAsDataURL(f);e.target.value='';
+}
+function pickSide(s){document.getElementById('side-pick').classList.remove('show');if(pendingDataURL){loadImg(pendingDataURL,s);pendingDataURL=null}}
+function loadImg(dataURL,side){
+  loadImage(dataURL,function(pi){
+    let s=slots[cur];
+    pushUndo(s);
+    s.image=pi;s.imageSide=side;s.imageDataURL=dataURL;
+    s.paintCache=null;s.typoCache=null;s._pcPV=-1;s._tcTV=-1;
+    s._teaserBuf=null; // invalidate page 1 cache
+    let th=document.getElementById('sl-'+cur);
+    if(th){th.style.backgroundImage=`url(${dataURL})`;th.classList.add('has-img')}
+    (document.getElementById('hint')?document.getElementById('hint').style.display='none':0);
+    // Refresh UI state so sliders display correctly
+    swSlot(cur);
+    
+  },function(){
+    let nI=new Image();nI.onload=function(){
+      let o=document.createElement('canvas');o.width=nI.width;o.height=nI.height;
+      let x=o.getContext('2d');x.drawImage(nI,0,0);
+      let pi=createImage(nI.width,nI.height);pi.loadPixels();
+      let id=x.getImageData(0,0,nI.width,nI.height);
+      for(let i=0;i<id.data.length;i++)pi.pixels[i]=id.data[i];pi.updatePixels();
+      let s2=slots[cur];pushUndo(s2);
+      s2.image=pi;s2.imageSide=side;s2.imageDataURL=dataURL;
+      s2.paintCache=null;s2.typoCache=null;s2._pcPV=-1;s2._tcTV=-1;
+      s2._teaserBuf=null;
+      let th=document.getElementById('sl-'+cur);
+      if(th){th.style.backgroundImage=`url(${dataURL})`;th.classList.add('has-img')}
+      (document.getElementById('hint')?document.getElementById('hint').style.display='none':0);
+      swSlot(cur);
+      
+    };nI.src=dataURL;
+  });
+}
+
+// ─── P5 ───
+let sliderTimer=null;
+function setup(){
+  initSlots();recSF();
+  let cnv=createCanvas(Math.floor(curWid()*sf),Math.floor(PH*sf));
+  cnv.parent('cw');canEl=cnv.elt;
+  pixelDensity(1);
+  pgS=createGraphics(SW,SH);pgS.pixelDensity(1);
+  pgC=createGraphics(PW,PH);pgC.pixelDensity(1);
+
+  // Slider handlers
+  let _tvTimer=null;
+  let _pvRaf=null;
+  
+  let pvSl=document.getElementById('pv-sl');
+  let tvSl=document.getElementById('tv-sl');
+  
+  pvSl.addEventListener('mousedown',()=>pushUndo(slots[cur]));
+  pvSl.addEventListener('touchstart',()=>pushUndo(slots[cur]),{passive:true});
+  pvSl.addEventListener('input',function(){
+    let v=parseInt(this.value);
+    slots[cur].paintV=v;
+    document.getElementById('pv-val').textContent=v;
+    requestRedraw();
+  });
+
+  tvSl.addEventListener('mousedown',()=>pushUndo(slots[cur]));
+  tvSl.addEventListener('touchstart',()=>pushUndo(slots[cur]),{passive:true});
+  tvSl.addEventListener('input',function(){
+    let v=parseInt(this.value);
+    slots[cur].typoV=v;
+    document.getElementById('tv-val').textContent=v;
+    if(_tvTimer) clearTimeout(_tvTimer);
+    _tvTimer=setTimeout(()=>{
+      if(slots[cur]){
+        slots[cur].typoCache=null;slots[cur]._tcTV=-1;
+        requestRedraw();
+      }
+    },150);
+  });
+
+  textFont('JetBrains Mono');pgS.textFont('JetBrains Mono');pgC.textFont('JetBrains Mono');
+  buildBar();
+  frameRate(60);
+  noLoop();
+  restoreFromStorage();
+  setTimeout(()=>redraw(),100);
+}
+
+function requestRedraw(){
+  if(typeof redraw==='function') redraw();
+}
+
+function draw(){
+  background(10);nO+=0.001;let slot=slots[cur];
+  if(curV()){
+    pgC.clear();
+    let p1=slots[1];
+    pgC.fill(20,18,16);pgC.noStroke();pgC.rect(0,0,PW,PH);
+    if(p1&&p1.image){
+      if(!p1.paintCache||p1._pcPV!==p1.paintV){
+        p1.paintCache=buildPC(p1.image,PW,PH,p1.paintV,1);
+        p1._pcPV=p1.paintV;
+      }
+      renderPaintPage(pgC,p1.paintCache,PW,PH,p1.paintV);
+    }
+    renderVellum(pgC,slot);
+    image(pgC,0,0,width,height);
+  } else if(curC()){
+    pgC.background(20,18,16);
+    renderCover(pgC,slot);
+    drawPageNumbers(pgC);
+    image(pgC,0,0,width,height);
+  } else {
+    pgS.background(20,18,16);
+    if(slot.image){(document.getElementById('hint')?document.getElementById('hint').style.display='none':0);renderSpread(pgS,slot)}else renderES(pgS);
+    pgS.stroke(0,0,0,80);pgS.strokeWeight(2);pgS.line(PW,0,PW,SH);
+    pgS.stroke(255,255,255,15);pgS.strokeWeight(1);pgS.line(PW+1,0,PW+1,SH);
+    drawPageNumbers(pgS);
+    image(pgS,0,0,width,height);
+  }
+  updI();
+  document.getElementById('pv-style').textContent=curV()?'VELLUM':PSTYLES[cur].name;
+}
+
+// ─── VELLUM COVER — fully transparent, only typography ───
+function renderVellum(g,slot){
+  // Single deep ink — trendy monochrome
+  let INK=[20,22,30];
+  
+  g.textFont('VT323');
+  g.textAlign(LEFT,TOP);
+  g.fill(INK[0],INK[1],INK[2],235);
+  
+  let words=['THE','PIXELATED','TYPOGRAPHIC','GENERATIVE','INTERPRETIVE','TYPE','TO','PAINT'];
+  let marginX=PW*0.08;
+  let maxWidth=(PW-marginX*2)*0.95;
+  let startY=PH*0.09;
+  let endY=PH*0.88;
+  let yScale=0.62;
+  let lineGap=-20;
+  
+  // Find the longest word - use its size for all (matches magazine scale)
+  g.textSize(100);
+  let maxTextW=0;
+  for(let i=0;i<words.length;i++){
+    let w=g.textWidth(words[i]);
+    if(w>maxTextW) maxTextW=w;
+  }
+  // All words use this size (based on longest fitting maxWidth)
+  let uniSz=Math.floor((maxWidth/maxTextW)*100);
+  
+  // Calculate total rendered height
+  let totalH=words.length*(uniSz*yScale+lineGap);
+  let availH=endY-startY;
+  let globalScale=Math.min(1,availH/totalH);
+  let finalSz=uniSz*globalScale;
+  
+  let y=startY;
+  for(let i=0;i<words.length;i++){
+    g.push();
+    g.translate(marginX,y);
+    g.scale(1,yScale);
+    g.textSize(finalSz);
+    g.text(words[i],0,0);
+    g.pop();
+    y+=finalSz*yScale+lineGap*globalScale;
+  }
+  
+  // Author — smaller
+  g.push();
+  g.translate(marginX,PH*0.92);
+  g.scale(1,yScale);
+  g.textSize(90);
+  g.fill(INK[0],INK[1],INK[2],235);
+  g.text('SUYEON SONG',0,0);
+  g.pop();
+  
+  // Year
+  g.push();
+  g.textAlign(RIGHT,TOP);
+  g.translate(PW-marginX,PH*0.925);
+  g.scale(1,yScale);
+  g.textSize(90);
+  g.fill(INK[0],INK[1],INK[2],180);
+  g.text('2026',0,0);
+  g.pop();
+  
+  g.textAlign(CENTER,CENTER);
+}
+
+function renderEC(g){
+  g.fill(28);g.noStroke();g.rect(0,0,PW,PH);
+}
+function renderES(g){g.fill(28);g.noStroke();g.rect(0,0,PW,SH);g.rect(PW,0,PW,SH);}
+
+function cropToFit(img,tw,th){
+  let iw=img.width,ih=img.height,tr=tw/th,ir=iw/ih;
+  let sx=0,sy=0,sw=iw,sh=ih;
+  if(ir>tr){sw=Math.floor(ih*tr);sx=Math.floor((iw-sw)/2)}
+  else{sh=Math.floor(iw/tr);sy=Math.floor((ih-sh)/2)}
+  return img.get(sx,sy,sw,sh);
+}
+
+// Performance: cache stores ALL cells with score. Slider just changes render threshold.
+function buildPC(img,tw,th,pv,slotIdx){
+  let style=PSTYLES[slotIdx];
+  let baseCs=style.cs;
+  let cols=Math.floor(tw/baseCs),rows=Math.floor(th/baseCs);
+  let cropped=cropToFit(img,tw,th);
+  let croppedFull=cropToFit(img,tw,th);
+  cropped.resize(cols,rows);cropped.loadPixels();
+
+  let seed=slots[slotIdx].blobSeed;
+  let mix=style.mix;
+
+  // Pre-compute all cell data + scores. NO threshold filtering here.
+  let occupied=new Uint8Array(cols*rows);
+  let cells=[];
+  
+  // Pass 1: place large blocks based on noise pattern (independent of threshold)
+  for(let r=0;r<rows-2;r++){
+    for(let c=0;c<cols-2;c++){
+      let idx=(r*cols+c)*4;
+      if(idx+3>=cropped.pixels.length) continue;
+      let rv=cropped.pixels[idx],gv=cropped.pixels[idx+1],bv=cropped.pixels[idx+2];
+      let br=(rv+gv+bv)/765;
+      let bn=noise(c*0.03+seed,r*0.03)*0.55+noise(c*0.07+seed+100,r*0.07)*0.3+noise(c*0.14+seed+200,r*0.14)*0.15;
+      let score=bn*0.65+br*0.35;
+      
+      let sn=noise(c*0.15+seed*0.02,r*0.15);
+      let blockW=1,blockH=1;
+      if(sn>0.72&&c<cols-2&&r<rows-2){blockW=3;blockH=2+Math.floor(noise(c*0.4,r*0.4)*2)}
+      else if(sn>0.55&&c<cols-1&&r<rows-1){blockW=2;blockH=2}
+      else if(sn>0.45&&c<cols-1){blockW=2;blockH=1}
+      else if(sn<0.15){blockW=1;blockH=2}
+      
+      if(c+blockW>cols) blockW=cols-c;
+      if(r+blockH>rows) blockH=rows-r;
+      
+      let free=true;
+      for(let dy=0;dy<blockH&&free;dy++)
+        for(let dx=0;dx<blockW&&free;dx++)
+          if(occupied[(r+dy)*cols+(c+dx)]) free=false;
+      if(!free) continue;
+      
+      for(let dy=0;dy<blockH;dy++)
+        for(let dx=0;dx<blockW;dx++)
+          occupied[(r+dy)*cols+(c+dx)]=1;
+      
+      let tr2=0,tg=0,tb=0,cnt=0;
+      for(let dy=0;dy<blockH;dy++){
+        for(let dx=0;dx<blockW;dx++){
+          let bi=((r+dy)*cols+(c+dx))*4;
+          if(bi+2<cropped.pixels.length){tr2+=cropped.pixels[bi];tg+=cropped.pixels[bi+1];tb+=cropped.pixels[bi+2];cnt++}
+        }
+      }
+      if(cnt>0){tr2=Math.floor(tr2/cnt);tg=Math.floor(tg/cnt);tb=Math.floor(tb/cnt)}
+      
+      let shapeIdx=Math.floor(noise(c*0.2+seed*0.01,r*0.2)*mix.length);
+      let shape=mix[Math.min(shapeIdx,mix.length-1)];
+      let ch=ACHARS.charAt(Math.floor(noise(c*0.3+seed,r*0.3)*ACHARS.length));
+      
+      cells.push({x:c*baseCs,y:r*baseCs,w:blockW*baseCs,h:blockH*baseCs,
+        r:tr2,g:tg,b:tb,br:br,score,ch,shape});
+    }
+  }
+  
+  // Pass 2: 1x1 cells in remaining spots
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      if(occupied[r*cols+c]) continue;
+      let idx=(r*cols+c)*4;
+      if(idx+3>=cropped.pixels.length) continue;
+      let rv=cropped.pixels[idx],gv=cropped.pixels[idx+1],bv=cropped.pixels[idx+2];
+      let br=(rv+gv+bv)/765;
+      let bn=noise(c*0.03+seed,r*0.03)*0.55+noise(c*0.07+seed+100,r*0.07)*0.3+noise(c*0.14+seed+200,r*0.14)*0.15;
+      let score=bn*0.65+br*0.35;
+      
+      let shapeIdx=Math.floor(noise(c*0.2+seed*0.01,r*0.2)*mix.length);
+      let shape=mix[Math.min(shapeIdx,mix.length-1)];
+      let ch=ACHARS.charAt(Math.floor(noise(c*0.3+seed,r*0.3)*ACHARS.length));
+      
+      cells.push({x:c*baseCs,y:r*baseCs,w:baseCs,h:baseCs,
+        r:rv,g:gv,b:bv,br:br,score,ch,shape});
+    }
+  }
+  
+  return {cells,cs:baseCs,cols,rows,croppedImg:croppedFull,tw,th,style};
+}
+
+function renderPaintPage(g,pc,tw,th,paintV){
+  g.image(pc.croppedImg,0,0,tw,th);
+  let st=pc.style;
+  let splitBr=0.45;
+  let m=paintV/100;
+  let threshold=1.0-m*1.1;
+  
+  // Set text properties ONCE — don't switch per cell
+  g.textFont('JetBrains Mono');
+  g.textAlign(CENTER,CENTER);
+  g.noStroke();
+
+  for(let i=0;i<pc.cells.length;i++){
+    let c=pc.cells[i];
+    if(c.score<threshold) continue;
+    let depth=Math.min(1,(c.score-threshold)*5);
+
+    let cx=c.x+c.w/2, cy=c.y+c.h/2;
+    let sw=c.w, sh=c.h;
+    if(st.sizeByBr){
+      let ratio=0.5+(1-c.br)*0.5;
+      sw*=ratio; sh*=ratio;
+    } else {
+      sw*=0.92; sh*=0.92;
+    }
+    let minDim=Math.min(sw,sh);
+
+    if(c.br>splitBr){
+      // Bright: white + text
+      g.fill(252,249,242,Math.floor(depth*230));
+      g.rect(c.x,c.y,c.w,c.h);
+      if(depth>0.15){
+        let ta=Math.floor(Math.min(1,(depth-0.15)/0.4)*190);
+        g.fill(35,30,25,ta);
+        g.textSize(Math.min(c.w,c.h)*0.5);
+        g.text(c.ch,cx,cy);
+      }
+    } else {
+      // Dark: colored shape
+      g.fill(c.r,c.g,c.b);
+      switch(c.shape){
+        case 'rect':g.rect(cx-sw/2,cy-sh/2,sw,sh);break;
+        case 'circle':g.ellipse(cx,cy,minDim,minDim);break;
+        case 'diamond':g.push();g.translate(cx,cy);g.rotate(PI/4);
+          g.rect(-minDim*0.35,-minDim*0.35,minDim*0.7,minDim*0.7);g.pop();break;
+        case 'cross':{let cw2=minDim*0.3,cl=minDim*0.9;
+          g.rect(cx-cw2/2,cy-cl/2,cw2,cl);g.rect(cx-cl/2,cy-cw2/2,cl,cw2);break;}
+        case 'hline':g.rect(cx-sw/2,cy-sh*0.15,sw,sh*0.3);break;
+        case 'vline':g.rect(cx-sw*0.15,cy-sh/2,sw*0.3,sh);break;
+        case 'dot-in-rect':g.rect(cx-sw/2,cy-sh/2,sw,sh);
+          g.fill(255,255,255,50);g.ellipse(cx,cy,minDim*0.4,minDim*0.4);break;
+        case 'dot-ring':g.ellipse(cx,cy,minDim,minDim);
+          g.fill(255,255,255,45);g.ellipse(cx,cy,minDim*0.5,minDim*0.5);
+          g.fill(c.r,c.g,c.b);g.ellipse(cx,cy,minDim*0.25,minDim*0.25);break;
+        case 'keycap':g.fill(Math.min(255,c.r+20),Math.min(255,c.g+20),Math.min(255,c.b+20));
+          g.rect(cx-sw/2,cy-sh/2,sw,sh,3);
+          g.fill(c.r,c.g,c.b);g.rect(cx-sw/2+2,cy-sh/2+2,sw-4,sh-5,2);break;
+        default:g.rect(cx-sw/2,cy-sh/2,sw,sh);
+      }
+      if(st.text&&depth>0.3){
+        let ta=Math.floor(Math.min(1,(depth-0.3)/0.5)*140);
+        g.fill(240,240,240,ta);
+        g.textFont('JetBrains Mono');g.textSize(minDim*0.35);g.textAlign(CENTER,CENTER);
+        g.text(c.ch,cx,cy);
+      }
+    }
+  }
+}
+
+// ─── COVER ───
+function renderCover(g,slot){
+  g.fill(20,18,16);g.noStroke();g.rect(0,0,PW,PH);
+  if(slot.image){
+    if(!slot.paintCache||slot._pcPV!==slot.paintV){
+      slot.paintCache=buildPC(slot.image,PW,PH,slot.paintV,cur);
+      slot._pcPV=slot.paintV;
+    }
+    renderPaintPage(g,slot.paintCache,PW,PH,slot.paintV);
+  }
+}
+
+// ─── PAGE 1 DECORATIVE TEASER — monochrome grid with gradient density ───
+function renderPage1Teaser(g,slot){
+  let seed=(slot.blobSeed||0)+37;
+  g.noStroke();
+  
+  // Deep riso ink — contrasts with fluoro green but maintains riso softness
+  let INK=[40,35,80];
+  
+  let cellSz=22;
+  let marginX=PW*0.02;
+  let marginY=PH*0.03;
+  let gridW=PW-marginX*2;
+  let gridH=PH-marginY*2;
+  let cols=Math.floor(gridW/cellSz);
+  let rows=Math.floor(gridH/cellSz);
+  let bottomReserveY=PH*0.97;
+  
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      let px=marginX+c*cellSz;
+      let py=marginY+r*cellSz;
+      if(py>bottomReserveY) continue;
+      
+      let cx=px+cellSz/2;
+      let cy=py+cellSz/2;
+      
+      let nx=c/cols;
+      let ny=r/rows;
+      let densityBase=(nx*0.55+ny*0.45);
+      let noiseVal=noise(c*0.18+seed,r*0.18);
+      let density=densityBase*0.7+noiseVal*0.3;
+      if(density<0.32) continue;
+      
+      let shapePick=noise(c*0.28+seed*0.15,r*0.28);
+      // Riso-like low alpha with uneven ink feel
+      let inkVary=noise(c*0.5+seed*0.3,r*0.5)*50;
+      let alpha=90+Math.floor(density*60)+Math.floor(inkVary);
+      let sz=cellSz-8+density*4;
+      
+      if(shapePick<0.35){
+        g.fill(INK[0],INK[1],INK[2],alpha);
+        g.rect(cx-sz/2,cy-sz/2,sz,sz);
+      } else if(shapePick<0.65){
+        g.noFill();g.stroke(INK[0],INK[1],INK[2],alpha);g.strokeWeight(1.5);
+        g.rect(cx-sz/2,cy-sz/2,sz,sz);
+        g.noStroke();
+      } else if(shapePick<0.88){
+        g.stroke(INK[0],INK[1],INK[2],alpha);g.strokeWeight(1.5);
+        g.line(cx-sz/2,cy-sz/2,cx+sz/2,cy+sz/2);
+        g.line(cx-sz/2,cy+sz/2,cx+sz/2,cy-sz/2);
+        g.noStroke();
+      } else {
+        g.stroke(INK[0],INK[1],INK[2],alpha);g.strokeWeight(1.5);
+        g.line(cx-sz/2,cy,cx+sz/2,cy);
+        g.line(cx,cy-sz/2,cx,cy+sz/2);
+        g.noStroke();
+      }
+    }
+  }
+  
+  g.textAlign(CENTER,CENTER);
+}
+
+// Helper: draw a cluster of pixel-art shapes filling an area
+function drawPixelCluster(g,x,y,w,h,cellSz,palette,seed,shapeType){
+  let cols=Math.floor(w/cellSz),rows=Math.floor(h/cellSz);
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      let n=noise(c*0.18+seed,r*0.18+seed*0.3);
+      if(n<0.48) continue;
+      let col=palette[Math.floor(noise(c*0.4+seed,r*0.4)*palette.length)];
+      let px=x+c*cellSz, py=y+r*cellSz;
+      let sz=cellSz-1;
+      let alpha=180+Math.floor(noise(c*0.2,r*0.2)*75);
+      g.fill(col[0],col[1],col[2],alpha);
+      
+      let s=shapeType;
+      if(s==='mixed'){
+        let pick=noise(c*0.3+seed*0.1,r*0.3);
+        if(pick<0.33) s='rect';
+        else if(pick<0.66) s='circle';
+        else s='diamond';
+      }
+      
+      switch(s){
+        case 'rect':
+          g.rect(px,py,sz,sz);break;
+        case 'circle':
+          g.ellipse(px+sz/2,py+sz/2,sz,sz);break;
+        case 'diamond':
+          g.push();g.translate(px+sz/2,py+sz/2);g.rotate(Math.PI/4);
+          g.rect(-sz*0.35,-sz*0.35,sz*0.7,sz*0.7);g.pop();break;
+        case 'cross':{
+          let cw=sz*0.3,cl=sz*0.9;
+          g.rect(px+sz/2-cw/2,py+sz/2-cl/2,cw,cl);
+          g.rect(px+sz/2-cl/2,py+sz/2-cw/2,cl,cw);break;}
+        default:
+          g.rect(px,py,sz,sz);
+      }
+    }
+  }
+}
+
+// ─── FRONT COVER decorations (on top of painting) ───
+function renderFrontCoverDeco(g,slot){
+  let seed=slot.blobSeed||0;
+  let CREAM=[197,217,75]; // apricot bg tone
+  let INK=[70,35,25]; // deep warm brown-red ink
+  
+  // Top strip — warm dark band
+  g.fill(INK[0],INK[1],INK[2],235);g.noStroke();
+  g.rect(0,0,PW,PH*0.06);
+  
+  g.fill(CREAM[0],CREAM[1],CREAM[2],240);
+  g.textFont('JetBrains Mono');g.textSize(14);
+  g.textAlign(LEFT,CENTER);
+  g.text('N°01   SUYEON SONG   2026',PW*0.04,PH*0.03);
+  g.textAlign(RIGHT,CENTER);
+  g.text('TYPE ↔ PAINT',PW-PW*0.04,PH*0.03);
+  
+  // Neon green accents at edges (contrast with warm cream)
+  let NEON=[130,170,40]; // olive-green, warmer fit
+  let symbols=['+','=','×','π','√','≠','∆','λ','∞','Σ'];
+  g.fill(NEON[0],NEON[1],NEON[2],230);
+  g.textFont('JetBrains Mono');g.textAlign(CENTER,CENTER);
+  
+  for(let i=0;i<24;i++){
+    let nx=noise(i*0.7+seed*0.3)*PW;
+    let ny=noise(i*0.7+seed*0.3+500)*PH;
+    let atEdge=(nx<PW*0.1||nx>PW*0.9||ny<PH*0.2||ny>PH*0.82);
+    if(!atEdge) continue;
+    let sym=symbols[Math.floor(noise(i*0.4,seed)*symbols.length)];
+    let sz=14+noise(i*0.5)*18;
+    g.textSize(sz);
+    g.text(sym,nx,ny);
+  }
+  
+  // Bottom caption band — deeper apricot
+  g.fill(235,165,120,250);g.noStroke();
+  g.rect(0,PH*0.88,PW,PH*0.12);
+  
+  g.stroke(INK[0],INK[1],INK[2],200);g.strokeWeight(1);
+  g.line(PW*0.04,PH*0.88,PW-PW*0.04,PH*0.88);
+  g.noStroke();
+  
+  // Big title
+  g.textAlign(LEFT,TOP);
+  g.fill(INK[0],INK[1],INK[2],240);
+  g.push();
+  g.translate(PW*0.04,PH*0.89);
+  g.scale(1,0.68);
+  g.textFont('VT323');
+  g.textSize(130);
+  g.text('TYPE ↔ PAINT',0,0);
+  g.pop();
+  
+  g.textFont('JetBrains Mono');g.textSize(11);
+  g.fill(INK[0],INK[1],INK[2],160);
+  g.text('REINTERPRETING MASTERPIECES · PIXEL ANALYSIS',PW*0.04,PH*0.965);
+  
+  g.textAlign(RIGHT,TOP);
+  g.textFont('JetBrains Mono');g.textSize(11);
+  g.fill(INK[0],INK[1],INK[2],200);
+  g.text('PROCESS_v.01',PW-PW*0.04,PH*0.905);
+  
+  // Color swatches
+  let swX=PW-PW*0.04-60;
+  let swY=PH*0.94;
+  g.fill(NEON[0],NEON[1],NEON[2]);g.rect(swX,swY,12,12);
+  g.fill(170,55,40);g.rect(swX+14,swY,12,12);
+  g.fill(INK[0],INK[1],INK[2]);g.rect(swX+28,swY,12,12);
+  g.fill(CREAM[0],CREAM[1],CREAM[2]);g.rect(swX+42,swY,12,12);
+  g.noFill();g.stroke(INK[0],INK[1],INK[2],80);g.strokeWeight(0.5);
+  g.rect(swX,swY,54,12);
+  g.noStroke();
+  
+  g.textAlign(CENTER,CENTER);
+}
+
+// ─── SPREAD ───
+function renderSpread(g,slot){
+  drawSpreadContent(g,slot);
+  
+  // Caption — artist/title at bottom of painting page
+  if(slot.caption){
+    g.textFont('JetBrains Mono');
+    g.textSize(7);
+    g.fill(120,115,105,160);
+    g.noStroke();
+    let side=slot.imageSide||'left';
+    let paintX=side==='left'?0:PW;
+    g.textAlign(LEFT,BOTTOM);
+    g.text(slot.caption.toUpperCase(),paintX+PW*0.04,SH-18);
+  }
+}
+
+function drawSpreadContent(g,slot){
+  let side=slot.imageSide||'left';
+  let pX=side==='left'?0:PW,tX=side==='left'?PW:0;
+  g.push();g.translate(pX,0);
+  if(!slot.paintCache) slot.paintCache=buildPC(slot.image,PW,SH,slot.paintV,cur);
+  renderPaintPage(g,slot.paintCache,PW,SH,slot.paintV);
+  g.pop();
+  g.push();g.translate(tX,0);renderTP(g,slot);g.pop();
+}
+
+// ═══════════════════════════════════════
+// TYPO PAGE
+// ═══════════════════════════════════════
+function renderTP(g,slot){
+  g.fill(250,247,240);g.noStroke();g.rect(0,0,PW,SH);
+  for(let i=0;i<5;i++){
+    g.fill(242,236,225,noise(i*0.5,0.3)*10);
+    g.ellipse(noise(i*0.7)*PW,noise(i*0.7+50)*SH,noise(i*0.3)*400+200,noise(i*0.3+10)*400+200);
+  }
+  if(!slot.typoCache||slot._tcTV!==slot.typoV){
+    slot.typoCache=buildTC(slot.image,slot.typoV,cur);slot._tcTV=slot.typoV;
+  }
+  drawTC(g,slot.typoCache);
+}
+
+// 10 Typo styles — each slot gets unique character
+const TSTYLES=[
+  {name:'—',szRange:[4,22],lowercase:true,rotate:false,words:false,color:false},          // 0: vellum (not used)
+  {name:'SCATTER',szRange:[4,22],lowercase:true,rotate:false,words:false,color:false},     // 1: front cover
+  {name:'MURMUR',szRange:[3,18],lowercase:true,rotate:true,words:false,color:false},       // 2: spread1
+  {name:'GRID MONO',szRange:[6,6],lowercase:false,rotate:false,words:false,color:false},   // 3: spread2
+  {name:'GIANT MIX',szRange:[5,50],lowercase:true,rotate:false,words:false,color:false},   // 4: spread3
+  {name:'WORD REPEAT',szRange:[8,35],lowercase:false,rotate:true,words:true,color:false},  // 5: spread4
+  {name:'COLOR TYPE',szRange:[5,20],lowercase:true,rotate:false,words:false,color:true},   // 6: spread5
+  {name:'MICRO DENSE',szRange:[2,8],lowercase:false,rotate:false,words:false,color:false}, // 7: spread6
+  {name:'BOLD IMPACT',szRange:[10,60],lowercase:false,rotate:true,words:true,color:false}, // 8: spread7
+  {name:'SCATTER',szRange:[4,22],lowercase:true,rotate:false,words:false,color:false},     // 9: back cover
+];
+const TWORDS=['TRANS','CODED','PIXEL','BLOCK','RENDER','DATA','GRID','BYTE','CODE','FORM','SCAN','REMAP'];
+const LCASE='abcdefghijklmnopqrstuvwxyz';
+
+function buildTC(img,tv,slotIdx){
+  let m=tv/100, margin=70, ts=TSTYLES[slotIdx||0];
+  let usableW=PW-margin*2, usableH=SH-margin*2;
+  let gridDiv=5;
+  let aW=Math.floor(usableW/gridDiv), aH=Math.floor(usableH/gridDiv);
+  let sImg=cropToFit(img,usableW,usableH);
+  sImg.resize(aW,aH);sImg.loadPixels();
+  
+  let totalBr=0,cnt=0;
+  for(let i=0;i<aW*aH;i++){let idx=i*4;if(idx+2>=sImg.pixels.length)continue;totalBr+=(sImg.pixels[idx]+sImg.pixels[idx+1]+sImg.pixels[idx+2])/765;cnt++}
+  let avgBr=cnt>0?totalBr/cnt:0.5;
+  let threshold=avgBr*(0.6+m*0.6);threshold=Math.min(0.88,threshold);
+  
+  // Compute dominant color from darkest 20% of image for subtle tinting
+  let darkPixels=[];
+  for(let i=0;i<aW*aH;i++){
+    let idx=i*4;if(idx+2>=sImg.pixels.length) continue;
+    let br=(sImg.pixels[idx]+sImg.pixels[idx+1]+sImg.pixels[idx+2])/765;
+    if(br<0.4) darkPixels.push([sImg.pixels[idx],sImg.pixels[idx+1],sImg.pixels[idx+2]]);
+  }
+  let domR=0,domG=0,domB=0;
+  if(darkPixels.length>0){
+    for(let p of darkPixels){domR+=p[0];domG+=p[1];domB+=p[2]}
+    domR=Math.floor(domR/darkPixels.length);
+    domG=Math.floor(domG/darkPixels.length);
+    domB=Math.floor(domB/darkPixels.length);
+  }
+  
+  // Word pool: merge default words with custom words from caption
+  let slot=slots[slotIdx];
+  let wordPool=[...TWORDS];
+  if(slot&&slot.customWords&&slot.customWords.length>0){
+    // Custom words appear more frequently (added 3x)
+    wordPool=[...slot.customWords,...slot.customWords,...slot.customWords,...TWORDS];
+  }
+  
+  let chars=[];
+  let [szMin,szMax]=ts.szRange;
+  let charSet=ts.lowercase?(ACHARS+LCASE):ACHARS;
+  // If custom words exist, also use their letters as charSet supplement
+  if(slot&&slot.customWords&&slot.customWords.length>0){
+    let extraChars=slot.customWords.join('').toUpperCase();
+    charSet=charSet+extraChars+extraChars; // bias toward caption letters
+  }
+  
+  let stepBase=ts.name==='MICRO DENSE'?1:ts.name==='GRID MONO'?2:ts.name==='GIANT MIX'?4:3;
+  let step=Math.max(1,Math.floor(stepBase*(1.3-m*0.8)));
+  
+  for(let r=0;r<aH;r+=step){
+    for(let c=0;c<aW;c+=step){
+      let idx=(r*aW+c)*4;if(idx+2>=sImg.pixels.length)continue;
+      let rv=sImg.pixels[idx],gv=sImg.pixels[idx+1],bv=sImg.pixels[idx+2];
+      let br=(rv+gv+bv)/765;
+      if(br>=threshold) continue;
+      let d=1-br/threshold;
+      
+      let prob=d*0.6+m*0.35;
+      if(Math.random()>prob) continue;
+      
+      let px=margin+c/aW*usableW;
+      let py=margin+r/aH*usableH;
+      
+      // Subtle color tinting: mostly mono black, but darkest areas get a hint of dominant color
+      let tintAmount=d>0.7?0.15:0; // only tint in very dark areas
+      let cr=Math.floor(20*(1-tintAmount)+domR*tintAmount*0.4);
+      let cg=Math.floor(18*(1-tintAmount)+domG*tintAmount*0.4);
+      let cb=Math.floor(15*(1-tintAmount)+domB*tintAmount*0.4);
+      
+      let sizeRoll=Math.random();
+      let sizeMultiplier=1;
+      if(sizeRoll>0.95) sizeMultiplier=2.2;
+      else if(sizeRoll>0.85) sizeMultiplier=1.5;
+      else if(sizeRoll<0.15) sizeMultiplier=0.55;
+      
+      if(ts.words&&Math.random()<0.15+m*0.1){
+        let word=wordPool[~~(Math.random()*wordPool.length)];
+        let wsz=(szMin+d*(szMax-szMin)*0.7+Math.random()*(szMax-szMin)*0.3)*sizeMultiplier;
+        let rotRoll=Math.random();
+        let rot=0;
+        if(ts.rotate){
+          if(rotRoll>0.9) rot=Math.PI/2*(Math.random()>0.5?1:-1);
+          else if(rotRoll>0.75) rot=(Math.random()-0.5)*1.2;
+          else rot=(Math.random()-0.5)*0.4;
+        }
+        let al=~~(100+d*155);
+        if(ts.color){cr=Math.floor(rv*0.6);cg=Math.floor(gv*0.6);cb=Math.floor(bv*0.6)}
+        chars.push({x:px+(Math.random()-.5)*20,y:py+(Math.random()-.5)*14,
+          ch:word,sz:wsz,al,rot,cr,cg,cb,isWord:true});
+      } else {
+        let ch=charSet[~~(Math.random()*charSet.length)];
+        let sz=(szMin+d*(szMax-szMin)*0.5+Math.random()*(szMax-szMin)*0.5)*sizeMultiplier;
+        if(ts.name==='GRID MONO') sz=szMin*(0.8+Math.random()*0.6);
+        let rotRoll=Math.random();
+        let rot=0;
+        if(ts.rotate){
+          if(rotRoll>0.92) rot=Math.PI/2*(Math.random()>0.5?1:-1);
+          else if(rotRoll>0.75) rot=(Math.random()-0.5)*1.4;
+          else rot=(Math.random()-0.5)*0.6;
+        }
+        let al=~~(80+d*175);
+        let ox=(Math.random()-0.5)*step*2;
+        let oy=(Math.random()-0.5)*step*2;
+        if(ts.color){cr=Math.floor(rv*0.6);cg=Math.floor(gv*0.6);cb=Math.floor(bv*0.6)}
+        chars.push({x:px+ox,y:py+oy,ch,sz,al,rot,cr,cg,cb,isWord:false});
+      }
+      
+      // Dense scatter in dark areas — more
+      if(d>0.4&&m>0.2&&Math.random()<0.45){
+        let ch2=charSet[~~(Math.random()*charSet.length)];
+        let sz2=szMin+Math.random()*(szMax-szMin)*0.3;
+        let rot2=ts.rotate&&Math.random()>0.7?(Math.random()-0.5)*1.5:0;
+        chars.push({x:px+(Math.random()-0.5)*12,y:py+(Math.random()-0.5)*12,
+          ch:ch2,sz:sz2,al:~~(40+d*90),rot:rot2,cr:0,cg:0,cb:0,isWord:false});
+      }
+    }
+  }
+  return {chars,style:ts};
+}
+
+function drawTC(g,cache){
+  g.noStroke();g.textAlign(CENTER,CENTER);
+  g.textFont('JetBrains Mono');
+  let ts=cache.style;
+  for(let i=0;i<cache.chars.length;i++){
+    let c=cache.chars[i];
+    // Use per-char color (includes subtle tinting from image dominant color)
+    g.fill(c.cr,c.cg,c.cb,c.al);
+    g.textSize(c.sz);
+    if(c.rot){
+      g.push();g.translate(c.x,c.y);g.rotate(c.rot);
+      g.text(c.ch,0,0);g.pop();
+    } else {
+      g.text(c.ch,c.x,c.y);
+    }
+  }
+}
+
+function genGrain(gfx){
+  gfx.loadPixels();
+  for(let i=0;i<gfx.pixels.length;i+=4){let v=200+Math.random()*55;gfx.pixels[i]=v;gfx.pixels[i+1]=v;gfx.pixels[i+2]=v;gfx.pixels[i+3]=255}
+  gfx.updatePixels();
+}
+
+// ─── SLOT BAR ───
+function buildBar(){
+  let bar=document.getElementById('bbar');bar.innerHTML='';
+  for(let i=0;i<NS;i++){
+    if(i===1||i===2||i===NS-1){let d=document.createElement('div');d.className='s-dv';bar.appendChild(d)}
+    let el=document.createElement('div'),mt=SMETA[i];
+    let typeLabel=mt.t==='vellum'?'VLM':mt.t==='cover'?'CVR':'SPR';
+    el.className='st '+(mt.t==='spread'?'spread':'cover')+(i===cur?' active':'');
+    el.innerHTML=`<span class="s-tp">${typeLabel}</span><span class="s-lb">${mt.p}</span>`;
+    el.onclick=(()=>{let x=i;return()=>swSlot(x)})();
+    el.id='sl-'+i;bar.appendChild(el);
+  }
+}
+function swSlot(idx){
+  // Free heavy buffers from slots we're leaving (keep images and caches, just drop render buffers)
+  if(cur!==idx){
+    for(let i=0;i<NS;i++){
+      if(i!==idx && slots[i]){
+        if(slots[i]._spreadBuf){slots[i]._spreadBuf.remove&&slots[i]._spreadBuf.remove();slots[i]._spreadBuf=null;slots[i]._spreadKey=null;}
+      }
+    }
+  }
+  cur=idx;let s=slots[idx];
+  document.getElementById('pv-sl').value=s.paintV;document.getElementById('pv-val').textContent=s.paintV;
+  document.getElementById('tv-sl').value=s.typoV;document.getElementById('tv-val').textContent=s.typoV;
+  document.querySelectorAll('.st').forEach((el,i)=>el.classList.toggle('active',i===idx));
+  (document.getElementById('undoBtn')&&(document.getElementById('undoBtn').disabled=!s.history.length));
+  recSF();resizeCanvas(Math.floor(curWid()*sf),Math.floor(PH*sf));
+  let vel=isV(idx);
+  let noSlider=vel;
+  let isCover=!vel&&isC(idx);
+  document.getElementById('sl-left').style.display=noSlider?'none':'flex'; // painting slider
+  document.getElementById('sl-right').style.display=(noSlider||isCover)?'none':'flex'; // typo slider (hide on covers)
+  document.getElementById('imgBtn').style.display=vel?'none':'inline-block';
+  (document.getElementById('hint')?document.getElementById('hint').style.display=(vel||s.image)?'none':'':0);
+  // Caption input — show only on spreads
+  let isSpread=!vel&&!isCover;
+  document.getElementById('captionRow').style.display=isSpread?'':'none';
+  if(isSpread) document.getElementById('captionInput').value=s.caption||'';
+  requestRedraw();
+}
+
+function updI(){
+  let mt=SMETA[cur],s=slots[cur];
+  document.getElementById('is').textContent=`${cur+1}/${NS}`;
+  document.getElementById('it').textContent=mt.l.replace(/_/g,' ');
+  document.getElementById('ipg').textContent=mt.p;
+  if(curC()) document.getElementById('il').textContent='Single page';
+  else document.getElementById('il').textContent=s.imageSide?(s.imageSide==='left'?'L:Paint R:Typo':'L:Typo R:Paint'):'—';
+}
+
+function getPrintTag(idx){return isV(idx)?'UV':'OFFSET'}
+
+function exportCur(){
+  document.getElementById('ex-m').classList.add('show');
+  document.getElementById('exm').textContent=`${SMETA[cur].l.replace(/_/g,' ')}...`;
+  let tag=getPrintTag(cur);
+  setTimeout(()=>{saveCanvas(curC()?pgC:pgS,`${SMETA[cur].l}_${tag}_${Date.now()}`,'png');document.getElementById('exm').textContent='Done!'},500);
+}
+function exportAll(){
+  document.getElementById('ex-m').classList.add('show');
+  // Include vellum even without image
+  let cnt=slots.filter((s,i)=>s.image||isV(i)).length;
+  if(!cnt){document.getElementById('exm').textContent='None';return}
+  document.getElementById('exm').textContent=`Exporting ${cnt}...`;
+  let orig=cur,idx=0;
+  function nxt(){
+    if(idx>=NS){swSlot(orig);document.getElementById('exm').textContent='Done!';return}
+    let hasContent=slots[idx].image||isV(idx);
+    if(hasContent){
+      swSlot(idx);
+      setTimeout(()=>{
+        let tag=getPrintTag(idx);
+        saveCanvas(isC(idx)?pgC:pgS,`${SMETA[idx].l}_${tag}_${Date.now()}`,'png');
+        idx++;nxt();
+      },1000);
+    } else {idx++;nxt()}
+  }
+  nxt();
+}
+function closeEx(){
+  document.getElementById('ex-m').classList.remove('show');
+  impositionMode=false;
+  document.getElementById('impoBtn').style.borderColor='#333';
+  document.getElementById('impoBtn').style.color='#999';
+}
+
+// ─── IMPOSITION VIEW ───
+let impositionMode=false;
+function toggleImposition(){
+  impositionMode=!impositionMode;
+  document.getElementById('impoBtn').style.borderColor=impositionMode?'#c8c4b8':'#333';
+  document.getElementById('impoBtn').style.color=impositionMode?'#c8c4b8':'#999';
+  if(impositionMode){
+    let sheets=[
+      {front:[16,1],back:[2,15]},
+      {front:[14,3],back:[4,13]},
+      {front:[12,5],back:[6,11]},
+      {front:[10,7],back:[8,9]},
+    ];
+    let h='<div style="max-height:70vh;overflow-y:auto;padding:4px">';
+    h+='<p style="color:#888;font-size:9px;margin-bottom:12px;letter-spacing:1px;line-height:1.7">SADDLE STITCH · 4 SHEETS · 16 PAGES<br><br><span style="color:#c8a45a">⚫ VELLUM COVER — UV PRINT on tracing paper (separate)</span><br><span style="color:#8ab87a">⚫ INTERIOR — STANDARD OFFSET PRINT on book paper</span></p>';
+    // Vellum block first
+    h+=`<div style="margin-bottom:16px;border:1px solid #c8a45a;padding:10px;background:#1a1a12">`;
+    h+=`<div style="font-size:9px;color:#c8a45a;margin-bottom:6px;letter-spacing:2px;font-weight:700">▲ VELLUM COVER — UV PRINT</div>`;
+    h+=`<div style="background:rgba(200,164,90,0.08);padding:6px;text-align:center;font-size:10px;color:#c8a45a">TRANSPARENT COVER · Print separately on tracing paper</div>`;
+    h+=`</div>`;
+    // Interior sheets
+    h+='<div style="font-size:9px;color:#8ab87a;margin-bottom:8px;letter-spacing:2px;font-weight:700">▲ INTERIOR — OFFSET PRINT</div>';
+    for(let i=0;i<sheets.length;i++){
+      let s=sheets[i];
+      h+=`<div style="margin-bottom:12px;border:1px solid #333;padding:8px">`;
+      h+=`<div style="font-size:8px;color:#555;margin-bottom:4px">SHEET ${i+1}</div>`;
+      h+=`<div style="background:#222;padding:5px;text-align:center;font-size:10px;color:#aaa;margin-bottom:3px">FRONT: <b style="color:#c8c4b8">p${s.front[0]}</b> | <b style="color:#c8c4b8">p${s.front[1]}</b></div>`;
+      h+=`<div style="background:#1a1a1a;padding:5px;text-align:center;font-size:10px;color:#aaa">BACK: <b style="color:#c8c4b8">p${s.back[0]}</b> | <b style="color:#c8c4b8">p${s.back[1]}</b></div>`;
+      h+=`</div>`;
+    }
+    h+='</div>';
+    document.getElementById('exm').innerHTML=h;
+    document.getElementById('ex-m').querySelector('h2').textContent='IMPOSITION LAYOUT';
+    document.getElementById('ex-m').classList.add('show');
+  } else {
+    document.getElementById('ex-m').classList.remove('show');
+  }
+}
+
+// ─── PAGE NUMBER DRAWING ───
+function drawPageNum(g,pageStr,x,y){
+  // Elegant page number with frosted backdrop — always visible on top
+  g.textFont('JetBrains Mono');
+  g.textSize(11);
+  g.textAlign(CENTER,CENTER);
+  g.noStroke();
+  // Subtle frosted pill background
+  let tw=g.textWidth(pageStr)+16;
+  let th=18;
+  g.fill(0,0,0,90);
+  g.rect(x-tw/2,y-th/2,tw,th,9);
+  // Crisp white number
+  g.fill(240,237,228,230);
+  g.text(pageStr,x,y);
+}
+
+// Draw page numbers on the buffer LAST — always on top of all content
+function drawPageNumbers(g){
+  if(curV()) return; // no page number on vellum
+  if(curC()) return; // no page number on covers (p.1, p.16)
+  
+  // Spread: left page bottom-right, right page bottom-right
+  let spreadIdx=cur-1;
+  let leftPage=spreadIdx*2;
+  let rightPage=leftPage+1;
+  drawPageNum(g,String(leftPage),PW-36,SH-30);
+  drawPageNum(g,String(rightPage),PW+PW-36,SH-30);
+}
+
+function showHelp(){alert('TYPE TO PAINT — Suyeon Song, 2026\n\nStructure: 10 slots\n• Slot 0: Vellum cover (transparent, text only)\n• Slot 1: Front cover (p.1)\n• Slots 2-8: Spreads (p.2-15)\n• Slot 9: Back cover (p.16)\n\nLeft slider: Painting pixel transformation\nRight slider: Typography density\n↩ Undo: Revert last change\n💾 Save: Persist work to storage\n🖨 Imposition: Saddle stitch sheet order\n\nEach spread has a unique pixel + typo style.')}
+function windowResized(){recSF();resizeCanvas(Math.floor(curWid()*sf),Math.floor(PH*sf))}
+</script>
+</body>
+</html>
